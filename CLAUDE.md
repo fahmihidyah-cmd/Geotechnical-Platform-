@@ -144,6 +144,15 @@ Prinsip: **cepat → jujur → pintar**. Tiap item ditulis: apa · di mana · ca
    (LATERAL jendela 7 hari). Output diverifikasi identik.
    **18–23 Nov 2026:** `v_rain_status` (row_number atas ~200k baris hujan, dipanggil tiap poll `baseP`)
    5 dtk → <0,5 dtk (LATERAL latest/dry-terakhir + agregat hari-ini WITA via index).
+   **10 Des 2026 (dashboard kosong — statement timeout 500 di `v_*`):** query hujan agregasi SELURUH
+   riwayat (~230k baris) saling antre saat boot. Fix (semua diverifikasi identik vs output lama):
+   `v_rain_daily` 14,5 dtk → 0,02 dtk (MV `monitoring.mv_rain_daily_hist` hari lampau + live sejak
+   hari setelah rekap; cron `refresh-rain-daily-hist` 16:15/22:15 UTC) · `v_rain_hours` 10 → 0,3 dtk
+   (MV `monitoring.mv_rain_daily_raw` sum/count/max mentah per hari WITA + live; cron
+   `refresh-rain-daily-raw`) · `recent_events` 34 → 0,15 dtk (islands hujan hanya 16 hari, bukan
+   `v_rain_events` seluruh riwayat) · `v_rain_summary` 9 → ~1,6 dtk (jendela 30 hari via index).
+   Refresh MV telat tetap benar (bagian live menutup sisa hari). Tabel bantu pembanding
+   `monitoring._rain_daily_old/_recent_events_old/_rain_summary_old/_rain_hours_old` boleh di-DROP.
 
 ### FASE 0b · Performa `monitoring.html`
 (fakta terukur: 197 KB monolitik; boot ≈20 query paralel ≈1–2 MB; heavy pass tiap 10 mnt
